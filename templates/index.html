@@ -1,0 +1,120 @@
+<!-- templates/index.html -->
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>WebLens — Website Tester</title>
+  <link rel="stylesheet" href="/static/css/style.css">
+</head>
+<body class="app-bg">
+  <main class="center">
+    <div class="glass-card">
+      <h1 class="title">WebLens — Website Tester</h1>
+      <p class="subtitle">Paste any URL and test or scrape details using Selenium</p>
+
+      <!-- 🌐 Updated Form Section -->
+      <form id="testForm" class="flex gap-2 flex-col sm:flex-row justify-center">
+        <input id="urlInput" type="text" name="url" placeholder="e.g. https://example.com"
+          class="w-full p-3 rounded-lg border border-white/30 bg-white/20 text-white placeholder-white/60 focus:outline-none focus:ring-2 focus:ring-white">
+        <div class="flex gap-2 justify-center">
+          <button id="testBtn" type="submit"
+            class="bg-white text-indigo-600 font-semibold px-6 py-2 rounded-full hover:bg-indigo-100 transition">
+            Test Website
+          </button>
+          <button id="scrapeBtn" type="button"
+            class="bg-indigo-600 text-white font-semibold px-6 py-2 rounded-full hover:bg-indigo-700 transition">
+            Scrape Data
+          </button>
+        </div>
+      </form>
+
+      <!-- 🖼 Screenshot Result -->
+      <div id="result" class="mt-6 hidden">
+        <p class="text-white text-lg font-medium">Screenshot Result:</p>
+        <img id="screenshotImg" src="" alt="Screenshot" class="mt-3 rounded-lg shadow-lg border border-white/30">
+      </div>
+
+      <!-- 🧩 Scraped Data Result -->
+      <div id="scrapeResult" class="mt-8 hidden text-white text-left">
+        <h2 class="text-xl font-semibold mb-2">Scraped Data:</h2>
+        <p><strong>Title:</strong> <span id="scrapeTitle"></span></p>
+        <p><strong>Meta Description:</strong> <span id="scrapeDesc"></span></p>
+        <h3 class="mt-3 font-semibold">Headings:</h3>
+        <ul id="scrapeHeadings" class="list-disc ml-6"></ul>
+        <h3 class="mt-3 font-semibold">Links:</h3>
+        <ul id="scrapeLinks" class="list-disc ml-6"></ul>
+      </div>
+    </div>
+  </main>
+
+  <!-- 🧠 Script Logic -->
+  <script>
+    const form = document.getElementById('testForm');
+    const scrapeBtn = document.getElementById('scrapeBtn');
+
+    // Screenshot Functionality
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const url = document.getElementById('urlInput').value.trim();
+      if (!url) return alert('Please enter a URL');
+
+      const res = await fetch('/test', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+        body: 'url=' + encodeURIComponent(url)
+      });
+
+      const data = await res.json();
+      if (data.status === 'success') {
+        document.getElementById('result').classList.remove('hidden');
+        document.getElementById('screenshotImg').src = data.screenshot + '?t=' + new Date().getTime();
+      } else {
+        alert(data.message);
+      }
+    });
+
+    // Web Scraping Functionality
+    scrapeBtn.addEventListener('click', async () => {
+      const url = document.getElementById('urlInput').value.trim();
+      if (!url) return alert('Please enter a URL');
+
+      const res = await fetch('/scrape', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+        body: 'url=' + encodeURIComponent(url)
+      });
+
+      const data = await res.json();
+      document.getElementById('scrapeResult').classList.remove('hidden');
+      document.getElementById('scrapeTitle').textContent = data.title || 'N/A';
+      document.getElementById('scrapeDesc').textContent = data.meta_description || 'N/A';
+
+      // Headings
+      const headingsList = document.getElementById('scrapeHeadings');
+      headingsList.innerHTML = '';
+      (data.headings || []).forEach(h => {
+        const tag = Object.keys(h)[0];
+        const text = h[tag];
+        const li = document.createElement('li');
+        li.textContent = `[${tag}] ${text}`;
+        headingsList.appendChild(li);
+      });
+
+      // Links
+      const linksList = document.getElementById('scrapeLinks');
+      linksList.innerHTML = '';
+      (data.links || []).forEach(link => {
+        const li = document.createElement('li');
+        const a = document.createElement('a');
+        a.href = link;
+        a.textContent = link;
+        a.target = '_blank';
+        a.className = 'text-blue-300 hover:underline';
+        li.appendChild(a);
+        linksList.appendChild(li);
+      });
+    });
+  </script>
+</body>
+</html>
