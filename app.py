@@ -8,13 +8,9 @@ import time
 import requests
 import os
 from urllib.parse import urljoin, urlparse
-from scraper import scrape_website  # 👈 Import the scraper logic
-# from test_runner import run_test     # 👈 Import optional screenshot runner (used by /test)
+from scraper import scrape_website  
 
 app = Flask(__name__, static_folder="static", template_folder="templates")
-
-
-# Helper: normalize URLs and ignore mailto/tel
 def is_valid_link(href):
     if not href:
         return False
@@ -28,8 +24,6 @@ def is_valid_link(href):
 def home():
     return render_template('index.html')
 
-
-# 🧩 Original full-featured site tester (kept intact)
 @app.route('/test-site', methods=['POST'])
 def test_site():
     data = request.get_json()
@@ -37,13 +31,10 @@ def test_site():
     if not url:
         return jsonify({"error": "No URL provided"}), 400
 
-    # Add scheme if missing
     if not urlparse(url).scheme:
         url = "http://" + url
-
-    # Selenium options
     chrome_options = Options()
-    chrome_options.add_argument("--headless=new")  # headless
+    chrome_options.add_argument("--headless=new") 
     chrome_options.add_argument("--no-sandbox")
     chrome_options.add_argument("--disable-dev-shm-usage")
     chrome_options.add_argument("--window-size=1366,768")
@@ -66,8 +57,6 @@ def test_site():
         "title": driver.title,
         "load_time_sec": load_time,
     })
-
-    # collect links
     anchors = driver.find_elements(By.TAG_NAME, "a")
     links = []
     for a in anchors:
@@ -75,7 +64,6 @@ def test_site():
         if href and is_valid_link(href):
             links.append(href)
 
-    # Deduplicate
     links = list(dict.fromkeys(links))
     results["total_links_found"] = len(links)
 
@@ -83,7 +71,6 @@ def test_site():
     checked = 0
     for link in links:
         try:
-            # Use HEAD then fall back to GET if HEAD isn't allowed
             r = requests.head(link, allow_redirects=True, timeout=5)
             status = r.status_code
             if status >= 400:
@@ -94,14 +81,12 @@ def test_site():
         except Exception:
             broken.append({"url": link, "status": "error"})
         checked += 1
-        # optional: limit checks to first 100 links to keep it fast
         if checked >= 100:
             break
 
     results["broken_links"] = broken
     results["broken_count"] = len(broken)
 
-    # screenshot
     os.makedirs("static", exist_ok=True)
     screenshot_path = os.path.join("static", "screenshot.png")
     try:
@@ -109,8 +94,6 @@ def test_site():
         results["screenshot"] = "/" + screenshot_path.replace(os.path.sep, "/")
     except Exception:
         results["screenshot"] = None
-
-    # quick checks: has forms, images, H1 count
     results["forms_count"] = len(driver.find_elements(By.TAG_NAME, "form"))
     results["images_count"] = len(driver.find_elements(By.TAG_NAME, "img"))
     results["h1_count"] = len(driver.find_elements(By.TAG_NAME, "h1"))
@@ -118,8 +101,6 @@ def test_site():
     driver.quit()
     return jsonify(results)
 
-
-# 🧠 Optional lightweight test (uses test_runner.py)
 @app.route('/test', methods=['POST'])
 def test_website():
     url = request.form.get('url')
@@ -131,8 +112,6 @@ def test_website():
     else:
         return jsonify({'status': 'error', 'message': 'Could not test website.'})
 
-
-# 🧩 NEW Web Scraper route (uses scraper.py)
 @app.route('/scrape', methods=['POST'])
 def scrape():
     url = request.form.get('url')
@@ -141,8 +120,6 @@ def scrape():
     data = scrape_website(url)
     return jsonify(data)
 
-
-# Serve static screenshots (unchanged)
 @app.route('/static/<path:filename>')
 def static_files(filename):
     return send_from_directory('static', filename)
