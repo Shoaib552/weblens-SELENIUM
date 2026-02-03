@@ -15,33 +15,27 @@ def scrape_website(url):
 
     try:
         driver.get(url)
-        time.sleep(3)  # Wait for content to load
-
-        # Extract basic info
+        time.sleep(3)
         title = driver.title or "No Title Found"
 
         try:
             meta_desc = driver.find_element("xpath", "//meta[@name='description']").get_attribute("content")
         except:
             meta_desc = "No Meta Description Found"
-
-        # Extract all headings
         headings = []
         for tag in ["h1", "h2", "h3"]:
             elements = driver.find_elements("tag name", tag)
             for el in elements:
                 if el.text.strip():
                     headings.append({tag: el.text.strip()})
-
-        # Extract all links
         links = [a.get_attribute("href") for a in driver.find_elements("tag name", "a") if a.get_attribute("href")]
 
         return {
             "url": url,
             "title": title,
             "meta_description": meta_desc,
-            "headings": headings[:10],  # limit to top 10
-            "links": links[:10]         # limit to top 10
+            "headings": headings[:10], 
+            "links": links[:10]      
         }
 
     except Exception as e:
